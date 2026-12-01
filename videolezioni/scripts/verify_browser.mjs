@@ -500,6 +500,34 @@ try {
       if (!tOk.arcadeKatexOk) report.themeIssues.push("Arcade box-label KaTeX font size < 12px");
     }
 
+    // iPad Portrait (768x1024) & iPad Landscape with Safari toolbar (1180x620) checks
+    for (const [label, tw, th] of [["ipad-portrait", 768, 1024], ["ipad-landscape-short", 1180, 620]]) {
+      activeContext = `${label}:${targetSample.ref}`;
+      await setViewport(tw, th, true);
+      await navigate(`/lesson.html?id=${encodeURIComponent(targetSample.lessonId)}&scena=${targetSample.idx + 1}`);
+      await sleep(300);
+      const tab = await evalJs(`(() => {
+        const bar = document.getElementById('control-bar')?.getBoundingClientRect();
+        const barCtr = document.querySelector('.spotify-center')?.getBoundingClientRect();
+        const sub = document.getElementById('subtitle-dock')?.getBoundingClientRect();
+        const sf = document.querySelector('.slide-frame')?.getBoundingClientRect();
+        const appH = document.documentElement.style.getPropertyValue('--app-h');
+        const bodyOv = document.documentElement.scrollWidth > window.innerWidth + 1;
+        return {
+          appH,
+          bodyOv,
+          barVisible: Boolean(bar && bar.top >= 0 && bar.bottom <= window.innerHeight + 1 && bar.height >= 48),
+          ctrWideEnough: Boolean(barCtr && barCtr.width >= 300),
+          noOverlap: Boolean(sf && sub && bar && sf.bottom <= sub.top + 2 && sub.bottom <= bar.top + 2)
+        };
+      })()`);
+      if (!tab.appH) report.mobileIssues.push(`${label}: --app-h not set`);
+      if (tab.bodyOv) report.mobileIssues.push(`${label}: horizontal body overflow`);
+      if (!tab.barVisible) report.mobileIssues.push(`${label}: control-bar clipped or off-screen`);
+      if (!tab.ctrWideEnough) report.mobileIssues.push(`${label}: spotify-center crushed (<300px)`);
+      if (!tab.noOverlap) report.mobileIssues.push(`${label}: slide/subtitle/control-bar overlap`);
+    }
+
     // Mobile 390x844 check
     activeContext = `mobile:${targetSample.ref}`;
     await setViewport(390, 844, true);

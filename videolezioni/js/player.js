@@ -529,7 +529,7 @@ function fitSlideScale() {
   const vpStyle = vp ? getComputedStyle(vp) : null;
   const vpPadY = vpStyle ? (parseFloat(vpStyle.paddingTop) || 0) + (parseFloat(vpStyle.paddingBottom) || 0) : 0;
   const availW = Math.max(300, dom.stage.clientWidth - padX);
-  const availH = vp ? Math.max(340, vp.clientHeight - vpPadY - padY - 12) : Math.max(340, dom.stage.clientHeight - padY - 12);
+  const availH = vp ? Math.max(180, vp.clientHeight - vpPadY - padY - 12) : Math.max(180, dom.stage.clientHeight - padY - 12);
 
   // Never narrow logical layout below 660px on desktop (580px on tablet)
   const minLogicalW = window.innerWidth <= 1024 ? 580 : 660;
@@ -1063,8 +1063,9 @@ function setupControls() {
     }
   });
 
-  // Start with sidebar collapsed on tablets and phones so slides use full width immediately
-  if (isDrawerViewport()) {
+  // Start with sidebar collapsed on tablets (including touch iPad landscape <= 1220px) and phones
+  const isTouchTablet = window.matchMedia && window.matchMedia("(pointer: coarse)").matches && window.innerWidth <= 1220;
+  if (isDrawerViewport() || isTouchTablet) {
     dom.sidebar.classList.add("collapsed");
     setPressed(dom.toggleSidebar, false);
   }
@@ -1196,11 +1197,14 @@ function setupControls() {
   }
 
   const syncMobileViewportHeight = () => {
-    if (isDrawerViewport()) {
-      const vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
-      document.documentElement.style.setProperty("--app-h", `${Math.round(vh)}px`);
-    } else {
-      document.documentElement.style.removeProperty("--app-h");
+    document.documentElement.classList.add("player-html");
+    const vv = window.visualViewport;
+    const vvH = vv && vv.height > 100 && (!vv.scale || vv.scale <= 1.02)
+      ? vv.height
+      : window.innerHeight;
+    const vh = Math.min(window.innerHeight || vvH, vvH);
+    if (vh > 100) {
+      document.documentElement.style.setProperty("--app-h", `${Math.floor(vh)}px`);
     }
   };
   syncMobileViewportHeight();
@@ -1215,8 +1219,14 @@ function setupControls() {
     });
   };
   window.addEventListener("resize", scheduleFit);
+  window.addEventListener("orientationchange", () => {
+    scheduleFit();
+    setTimeout(scheduleFit, 180);
+    setTimeout(scheduleFit, 420);
+  });
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", scheduleFit);
+    window.visualViewport.addEventListener("scroll", syncMobileViewportHeight);
   }
   if (typeof ResizeObserver !== "undefined") {
     let lastW = 0;

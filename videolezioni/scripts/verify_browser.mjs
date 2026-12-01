@@ -463,6 +463,19 @@ try {
             if (sr.bottom > br.top + 1) {
               issues.push('clean subtitle-dock overlaps control-bar by ' + (sr.bottom - br.top).toFixed(1) + 'px');
             }
+            const subZ = parseInt(getComputedStyle(sub).zIndex, 10);
+            if (!Number.isFinite(subZ) || subZ < 45) {
+              issues.push('clean subtitle-dock z-index too low (' + getComputedStyle(sub).zIndex + ')');
+            }
+            for (const el of [document.getElementById('subtitle-box'), document.getElementById('tutor-avatar')]) {
+              if (!el || getComputedStyle(el).display === 'none' || getComputedStyle(el).visibility === 'hidden') continue;
+              const er = el.getBoundingClientRect();
+              if (er.width < 10 || er.height < 10) continue;
+              const hit = document.elementFromPoint(er.left + er.width / 2, er.top + er.height / 2);
+              if (hit && !sub.contains(hit)) {
+                issues.push('clean ' + el.id + ' occluded by ' + hit.tagName.toLowerCase() + (hit.className ? '.' + String(hit.className).trim().split(/\s+/).slice(0, 2).join('.') : ''));
+              }
+            }
           }
         }
         for (const list of document.querySelectorAll('ol.algo-list, ol.clean-list, ul.clean-list, ol.verify-list')) {
